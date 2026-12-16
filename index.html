@@ -1,0 +1,53 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Snake Game Deluxe</title><style>
+:root{--bg:#070a10;--line:#22304a;--text:#eef4ff;--muted:#9fb0cc;--gold:#d4af6a;--green:#34d399}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14532d66,transparent),var(--bg);color:var(--text)}
+.wrap{max-width:1120px;margin:auto;padding:0 22px}header{position:sticky;top:0;z-index:9;backdrop-filter:blur(14px);background:#070a10bb;border-bottom:1px solid #ffffff14}.nav{display:flex;justify-content:space-between;padding:16px 0}.logo{font-weight:900;letter-spacing:.16em}.logo span{color:var(--gold)}
+.hero{padding:56px 0 18px;text-align:center}.kicker{color:var(--gold);letter-spacing:.3em;font-weight:800;font-size:13px}h1{font-size:clamp(40px,7vw,72px);margin:14px 0}h1 em{font-style:normal;background:linear-gradient(90deg,#fff,var(--green),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}.lead{color:var(--muted);max-width:680px;margin:auto;line-height:1.65}
+.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;padding:30px 0;align-items:start}.arena{position:relative;border:1px solid var(--line);border-radius:28px;overflow:hidden;background:#0a101d;box-shadow:0 30px 70px #000a}canvas{display:block;width:100%;aspect-ratio:1}.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#05080fb8;padding:24px}.overlay.hide{display:none}.overlay h2{font-size:40px;margin:0 0 10px}.overlay p{color:var(--muted)}
+.panel{background:linear-gradient(160deg,#131c2e,#0d1322);border:1px solid var(--line);border-radius:26px;padding:26px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.stat{background:#ffffff08;border:1px solid #ffffff12;border-radius:18px;padding:16px 6px}.stat small{color:var(--muted);display:block}.stat b{font-size:30px}.gold{color:var(--gold)}
+.btn{background:linear-gradient(135deg,var(--gold),#f3d79b);color:#171006;border:0;border-radius:999px;padding:15px 30px;font-weight:900;cursor:pointer}.btn2{background:#ffffff10;border:1px solid #ffffff24;color:#fff;border-radius:999px;padding:14px 24px;font-weight:800;cursor:pointer}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}label{color:var(--muted);display:block;margin:20px 0 8px;font-weight:700}input[type=range]{width:100%;accent-color:var(--gold)}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-top:22px}.pad button{height:56px;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff22;color:#fff;font-size:22px;cursor:pointer}.pad .sp{visibility:hidden}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:10px 0 40px}.feat{background:#ffffff07;border:1px solid #ffffff14;border-radius:22px;padding:24px}.feat p{color:var(--muted);line-height:1.6}footer{border-top:1px solid #ffffff14;color:var(--muted);padding:28px 0;text-align:center}
+@media(max-width:900px){.layout,.feats{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class='wrap nav'><div class=logo>SNAKE<span> DELUXE</span></div><span>Arrow keys · WASD · touch pad</span></div></header>
+<main class=wrap><div class=hero><div class=kicker>SNAKE GAME DELUXE</div><h1>The classic, <em>gilded.</em></h1><p class=lead>A glowing arena, golden apples, rising levels and a best score that remembers you. Eat, grow, and do not bite yourself.</p></div>
+<div class=layout><div class=arena><canvas id=game width=600 height=600></canvas><div class=overlay id=overlay><div><h2 id=ovTitle>Ready?</h2><p id=ovText>Press play, then steer with arrow keys, WASD or the touch pad.</p><button class=btn id=startBtn>Play</button></div></div></div>
+<aside class=panel><div class=stats><div class=stat><small>Score</small><b id=score>0</b></div><div class=stat><small>Best</small><b class=gold id=best>0</b></div><div class=stat><small>Level</small><b id=level>1</b></div></div>
+<div class=row><button class=btn id=playBtn>Play</button><button class=btn2 id=pauseBtn>Pause</button><button class=btn2 id=resetBtn>Reset</button></div>
+<label>Speed <span id=speedVal class=gold>Normal</span></label><input type=range id=speed min=1 max=3 step=1 value=2>
+<p style='color:var(--muted);line-height:1.6'>Red apples score 10. Golden apples appear briefly and score 50. Every 5 apples raises your level and the pace.</p>
+<div class=pad><span class=sp></span><button data-d=up>▲</button><span class=sp></span><button data-d=left>◀</button><button data-d=down>▼</button><button data-d=right>▶</button></div></aside></div>
+<div class=feats><div class=feat><h3>Levels and pace</h3><p>The arena speeds up as you level, with a manual speed control for calm or chaos.</p></div><div class=feat><h3>Golden apples</h3><p>Timed bonus fruit worth five normal apples — risk the dash before it fades.</p></div><div class=feat><h3>Plays anywhere</h3><p>Keyboard on desktop, touch pad on mobile, best score saved in your browser.</p></div></div>
+</main><footer>Snake Game Deluxe — open source under the MIT Licence. Free to use with credit.</footer>
+<script>
+const c=document.getElementById('game'),x=c.getContext('2d'),N=24,S=600/N,$=id=>document.getElementById(id);
+let snake,dir,next,food,gold,goldUntil,score,level,eaten,playing=false,paused=false,last=0,acc=0;
+let best=+localStorage.getItem('snakeBest')||0;$('best').textContent=best;
+const speeds=[0,190,140,95],names=['','Calm','Normal','Turbo'];
+function reset(){snake=[{x:11,y:12},{x:10,y:12},{x:9,y:12}];dir={x:1,y:0};next=dir;score=0;level=1;eaten=0;gold=null;place();sync();draw()}
+function place(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(s=>s.x===food.x&&s.y===food.y))}
+function sync(){$('score').textContent=score;$('level').textContent=level;$('best').textContent=best}
+function draw(){x.fillStyle='#0a101d';x.fillRect(0,0,600,600);x.strokeStyle='#ffffff08';for(let i=1;i<N;i++){x.beginPath();x.moveTo(i*S,0);x.lineTo(i*S,600);x.stroke();x.beginPath();x.moveTo(0,i*S);x.lineTo(600,i*S);x.stroke()}
+const orb=(p,col,r)=>{x.fillStyle=col;x.shadowColor=col;x.shadowBlur=18;x.beginPath();x.arc(p.x*S+S/2,p.y*S+S/2,r,0,7);x.fill();x.shadowBlur=0};
+orb(food,'#ef4444',S*.38);if(gold)orb(gold,'#d4af6a',S*.42);
+snake.forEach((s,i)=>{x.fillStyle=i?'#22c55e':'#86efac';x.shadowColor='#22c55e';x.shadowBlur=i?6:16;const pad=i?2.5:1.5;x.beginPath();x.roundRect(s.x*S+pad,s.y*S+pad,S-pad*2,S-pad*2,7);x.fill()});x.shadowBlur=0}
+function step(){dir=next;const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y))return gameOver();
+snake.unshift(h);
+if(h.x===food.x&&h.y===food.y){score+=10;eaten++;if(eaten%5===0)level++;if(eaten%4===0&&!gold){gold={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};goldUntil=performance.now()+6000}place()}
+else if(gold&&h.x===gold.x&&h.y===gold.y){score+=50;gold=null}
+else snake.pop();
+if(gold&&performance.now()>goldUntil)gold=null;
+if(score>best){best=score;localStorage.setItem('snakeBest',best)}sync();draw()}
+function loop(t){if(!playing)return;const dt=t-last;last=t;if(!paused){acc+=dt;const iv=Math.max(55,speeds[+$('speed').value]-(level-1)*9);while(acc>iv){acc-=iv;step();if(!playing)break}}requestAnimationFrame(loop)}
+function start(){reset();playing=true;paused=false;$('overlay').classList.add('hide');$('playBtn').textContent='Restart';last=performance.now();acc=0;requestAnimationFrame(loop)}
+function gameOver(){playing=false;$('ovTitle').textContent='Game over';$('ovText').textContent='Score '+score+' · Level '+level+' · Best '+best;$('startBtn').textContent='Play again';$('overlay').classList.remove('hide')}
+const DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+function setDir(d){const n=DIRS[d];if(n&&!(n.x===-dir.x&&n.y===-dir.y))next=n}
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();const m={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};if(m[k]){e.preventDefault();setDir(m[k])}if(k===' '){e.preventDefault();togglePause()}});
+document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>setDir(b.dataset.d));
+function togglePause(){if(!playing)return;paused=!paused;$('pauseBtn').textContent=paused?'Resume':'Pause'}
+$('startBtn').onclick=start;$('playBtn').onclick=start;$('pauseBtn').onclick=togglePause;$('resetBtn').onclick=()=>{playing=false;reset();$('overlay').classList.remove('hide');$('ovTitle').textContent='Ready?'};
+$('speed').oninput=e=>$('speedVal').textContent=names[+e.target.value];reset();
+</script></body></html>
